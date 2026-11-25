@@ -20,15 +20,16 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
     buildTypes {
         debug {
-            // 10.0.2.2 = "localhost de tu PC" visto desde el emulador.
-            // Así pruebas con la API corriendo en tu compu (npm run dev).
-            buildConfigField("String", "API_URL", "\"http://10.0.2.2:3000/api/\"")
+            // La API ya está publicada en Hostinger (la misma que usa la página web).
+            // Si algún día quieres probar con la API en tu PC desde el emulador,
+            // cambia esta URL por "http://10.0.2.2:3000/api/"
+            buildConfigField("String", "API_URL", "\"https://oaken-darkgray-panther-10.hostingersite.com/api/\"")
         }
         release {
-            // Cuando la API esté publicada, cambia por tu dominio real (con https).
-            buildConfigField("String", "API_URL", "\"https://TU-DOMINIO.com/api/\"")
+            buildConfigField("String", "API_URL", "\"https://oaken-darkgray-panther-10.hostingersite.com/api/\"")
             optimization {
                 enable = false
             }
@@ -60,17 +61,23 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Navegación, iconos y ViewModel en Compose
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
     // Conexión con mercado-artesanal-api
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation(libs.okhttp.logging)
+
     // Sesión (token JWT)
     implementation(libs.androidx.datastore.preferences)
-    // Imágenes
+
+    // Imágenes (fotos de productos; coil-svg para las imágenes de ejemplo de placehold.co)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.svg)
 }
