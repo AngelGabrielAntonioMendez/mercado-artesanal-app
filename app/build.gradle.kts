@@ -20,9 +20,15 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
     buildTypes {
+        debug {
+            // 10.0.2.2 = "localhost de tu PC" visto desde el emulador.
+            // Así pruebas con la API corriendo en tu compu (npm run dev).
+            buildConfigField("String", "API_URL", "\"http://10.0.2.2:3000/api/\"")
+        }
         release {
+            // Cuando la API esté publicada, cambia por tu dominio real (con https).
+            buildConfigField("String", "API_URL", "\"https://TU-DOMINIO.com/api/\"")
             optimization {
                 enable = false
             }
@@ -34,6 +40,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -53,4 +60,17 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    // Conexión con mercado-artesanal-api
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp.logging)
+    // Sesión (token JWT)
+    implementation(libs.androidx.datastore.preferences)
+    // Imágenes
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 }
