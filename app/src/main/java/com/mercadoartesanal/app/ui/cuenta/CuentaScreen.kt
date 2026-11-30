@@ -1,25 +1,21 @@
 package com.mercadoartesanal.app.ui.cuenta
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.mercadoartesanal.app.data.local.EstadoSesion
 import com.mercadoartesanal.app.ui.componentes.BotonComprar
@@ -27,19 +23,21 @@ import com.mercadoartesanal.app.ui.componentes.BotonSecundario
 import com.mercadoartesanal.app.ui.componentes.EstadoCarga
 import com.mercadoartesanal.app.ui.componentes.Inicial
 import com.mercadoartesanal.app.ui.componentes.Insignia
+import com.mercadoartesanal.app.ui.componentes.OpcionMenu
 import com.mercadoartesanal.app.ui.componentes.Tarjeta
 import com.mercadoartesanal.app.ui.componentes.TipoInsignia
 import com.mercadoartesanal.app.ui.theme.Linea
 import com.mercadoartesanal.app.ui.theme.Texto
 import com.mercadoartesanal.app.ui.theme.TextoSecundario
 
-/** Pestaña "Cuenta": iniciar sesión o ver los datos del usuario y salir. */
+/** Pestaña "Cuenta": iniciar sesión, ver tus datos, entrar a Mi taller y salir. */
 @Composable
 fun CuentaScreen(
     estado: EstadoSesion,
     irALogin: () -> Unit,
     irARegistro: () -> Unit,
     irACompras: () -> Unit,
+    irAMiTaller: () -> Unit,
     cerrarSesion: () -> Unit,
 ) {
     Column(
@@ -58,7 +56,7 @@ fun CuentaScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Bienvenido a Mercado Artesanal", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Inicia sesión para comprar piezas de precio fijo y seguir tus pedidos. " +
+                        "Inicia sesión para comprar piezas de precio fijo, seguir tus pedidos o abrir tu taller. " +
                                 "Puedes ver el catálogo sin cuenta.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextoSecundario,
@@ -85,32 +83,11 @@ fun CuentaScreen(
                 Tarjeta {
                     OpcionMenu(Icons.AutoMirrored.Outlined.ReceiptLong, "Mis compras", irACompras)
                     HorizontalDivider(color = Linea)
-                    Text(
-                        "La administración de talleres y productos se hace desde la página web.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextoSecundario,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
+                    OpcionMenu(Icons.Outlined.Storefront, "Mi taller", irAMiTaller, "Vende tus piezas o abre tu taller")
                 }
 
                 BotonSecundario("Cerrar sesión", cerrarSesion, grande = true)
             }
         }
-    }
-}
-
-@Composable
-private fun OpcionMenu(icono: ImageVector, texto: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-    ) {
-        Icon(icono, contentDescription = null, tint = Texto)
-        Text(texto, style = MaterialTheme.typography.labelLarge, color = Texto, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextoSecundario)
     }
 }

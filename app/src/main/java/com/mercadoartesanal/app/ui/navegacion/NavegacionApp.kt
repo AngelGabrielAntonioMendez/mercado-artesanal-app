@@ -3,6 +3,7 @@ package com.mercadoartesanal.app.ui.navegacion
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Storefront
@@ -40,6 +41,19 @@ import com.mercadoartesanal.app.ui.catalogo.CatalogoViewModel
 import com.mercadoartesanal.app.ui.checkout.CheckoutScreen
 import com.mercadoartesanal.app.ui.checkout.CheckoutViewModel
 import com.mercadoartesanal.app.ui.cuenta.CuentaScreen
+import com.mercadoartesanal.app.ui.mitaller.ConsultasScreen
+import com.mercadoartesanal.app.ui.mitaller.ConsultasViewModel
+import com.mercadoartesanal.app.ui.mitaller.EntregasScreen
+import com.mercadoartesanal.app.ui.mitaller.EntregasViewModel
+import com.mercadoartesanal.app.ui.mitaller.MiTallerScreen
+import com.mercadoartesanal.app.ui.mitaller.MiTallerViewModel
+import com.mercadoartesanal.app.ui.mitaller.MisProductosScreen
+import com.mercadoartesanal.app.ui.mitaller.MisProductosViewModel
+import com.mercadoartesanal.app.ui.mitaller.ProductoFormScreen
+import com.mercadoartesanal.app.ui.mitaller.ProductoFormViewModel
+import com.mercadoartesanal.app.ui.mitaller.SeccionTaller
+import com.mercadoartesanal.app.ui.mitaller.VentasScreen
+import com.mercadoartesanal.app.ui.mitaller.VentasViewModel
 import com.mercadoartesanal.app.ui.pedidos.PedidoDetalleScreen
 import com.mercadoartesanal.app.ui.pedidos.PedidoDetalleViewModel
 import com.mercadoartesanal.app.ui.pedidos.PedidosScreen
@@ -48,6 +62,8 @@ import com.mercadoartesanal.app.ui.producto.DetalleProductoScreen
 import com.mercadoartesanal.app.ui.producto.DetalleProductoViewModel
 import com.mercadoartesanal.app.ui.taller.TallerScreen
 import com.mercadoartesanal.app.ui.taller.TallerViewModel
+import com.mercadoartesanal.app.ui.taller.TalleresScreen
+import com.mercadoartesanal.app.ui.taller.TalleresViewModel
 import com.mercadoartesanal.app.ui.theme.Fondo
 import com.mercadoartesanal.app.ui.theme.Primario
 import com.mercadoartesanal.app.ui.theme.SobrePrimario
@@ -60,6 +76,7 @@ import kotlinx.coroutines.launch
 /** Nombres de las pantallas (como las rutas de la web) */
 object Rutas {
     const val CATALOGO = "catalogo"
+    const val TALLERES = "talleres"
     const val CARRITO = "carrito"
     const val PEDIDOS = "pedidos"
     const val CUENTA = "cuenta"
@@ -70,19 +87,31 @@ object Rutas {
     const val LOGIN = "login?destino={destino}"
     const val REGISTRO = "registro?destino={destino}"
 
+    // Panel del artesano
+    const val MI_TALLER = "mi-taller"
+    const val MIS_PRODUCTOS = "mi-taller/productos"
+    const val PRODUCTO_FORM = "mi-taller/producto?id={id}"
+    const val ENTREGAS = "mi-taller/entregas"
+    const val VENTAS = "mi-taller/ventas"
+    const val CONSULTAS = "mi-taller/consultas"
+
     fun producto(slug: String) = "producto/$slug"
     fun taller(id: Long) = "taller/$id"
     fun pedido(id: Long) = "pedido/$id"
 
-    /** Destino = a dónde ir después de entrar (por ejemplo al checkout) */
+    /** destino = a dónde ir después de entrar (por ejemplo al checkout) */
     fun login(destino: String? = null) = if (destino == null) "login" else "login?destino=$destino"
     fun registro(destino: String? = null) = if (destino == null) "registro" else "registro?destino=$destino"
+
+    /** id = null → producto nuevo */
+    fun productoForm(id: Long? = null) = if (id == null) "mi-taller/producto" else "mi-taller/producto?id=$id"
 }
 
 private data class Pestana(val ruta: String, val texto: String, val icono: ImageVector)
 
 private val pestanas = listOf(
     Pestana(Rutas.CATALOGO, "Catálogo", Icons.Outlined.Storefront),
+    Pestana(Rutas.TALLERES, "Talleres", Icons.Outlined.Groups),
     Pestana(Rutas.CARRITO, "Carrito", Icons.Outlined.ShoppingCart),
     Pestana(Rutas.PEDIDOS, "Compras", Icons.AutoMirrored.Outlined.ReceiptLong),
     Pestana(Rutas.CUENTA, "Cuenta", Icons.Outlined.Person),
@@ -102,7 +131,7 @@ fun NavegacionApp() {
     Scaffold(
         containerColor = Fondo,
         bottomBar = {
-            // La barra de abajo solo se ve en las 4 pantallas principales
+            // La barra de abajo solo se ve en las 5 pantallas principales
             if (pestanas.any { it.ruta == rutaActual }) {
                 NavigationBar(containerColor = Superficie) {
                     pestanas.forEach { pestana ->
@@ -148,6 +177,13 @@ fun NavegacionApp() {
                 )
             }
 
+            composable(Rutas.TALLERES) {
+                TalleresScreen(
+                    vm = viewModel { TalleresViewModel(app.catalogoRepository) },
+                    irATaller = { id -> nav.navigate(Rutas.taller(id)) },
+                )
+            }
+
             composable(Rutas.CARRITO) {
                 CarritoScreen(
                     carrito = app.carrito,
@@ -176,6 +212,7 @@ fun NavegacionApp() {
                     irALogin = { nav.navigate(Rutas.login()) },
                     irARegistro = { nav.navigate(Rutas.registro()) },
                     irACompras = { irAPestana(nav, Rutas.PEDIDOS) },
+                    irAMiTaller = { nav.navigate(Rutas.MI_TALLER) },
                     cerrarSesion = { scope.launch { app.authRepository.cerrarSesion() } },
                 )
             }
@@ -224,6 +261,69 @@ fun NavegacionApp() {
                 val id = e.arguments?.getLong("id") ?: 0L
                 PedidoDetalleScreen(
                     vm = viewModel { PedidoDetalleViewModel(id, app.pedidoRepository) },
+                    onVolver = { nav.popBackStack() },
+                )
+            }
+
+            // ---------- Panel del artesano ----------
+            composable(Rutas.MI_TALLER) {
+                MiTallerScreen(
+                    vm = viewModel { MiTallerViewModel(app.tallerRepository, app.catalogoRepository) },
+                    onVolver = { nav.popBackStack() },
+                    irASeccion = { seccion ->
+                        nav.navigate(
+                            when (seccion) {
+                                SeccionTaller.PRODUCTOS -> Rutas.MIS_PRODUCTOS
+                                SeccionTaller.ENTREGAS -> Rutas.ENTREGAS
+                                SeccionTaller.VENTAS -> Rutas.VENTAS
+                                SeccionTaller.CONSULTAS -> Rutas.CONSULTAS
+                            }
+                        )
+                    },
+                )
+            }
+
+            composable(Rutas.MIS_PRODUCTOS) {
+                MisProductosScreen(
+                    vm = viewModel { MisProductosViewModel(app.tallerRepository) },
+                    onVolver = { nav.popBackStack() },
+                    irANuevo = { nav.navigate(Rutas.productoForm()) },
+                    irAEditar = { id -> nav.navigate(Rutas.productoForm(id)) },
+                )
+            }
+
+            composable(
+                Rutas.PRODUCTO_FORM,
+                arguments = listOf(navArgument("id") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }),
+            ) { e ->
+                val id = e.arguments?.getString("id")?.toLongOrNull()
+                ProductoFormScreen(
+                    vm = viewModel { ProductoFormViewModel(id, app.tallerRepository, app.catalogoRepository) },
+                    onVolver = { nav.popBackStack() },
+                )
+            }
+
+            composable(Rutas.ENTREGAS) {
+                EntregasScreen(
+                    vm = viewModel { EntregasViewModel(app.tallerRepository) },
+                    onVolver = { nav.popBackStack() },
+                )
+            }
+
+            composable(Rutas.VENTAS) {
+                VentasScreen(
+                    vm = viewModel { VentasViewModel(app.tallerRepository) },
+                    onVolver = { nav.popBackStack() },
+                )
+            }
+
+            composable(Rutas.CONSULTAS) {
+                ConsultasScreen(
+                    vm = viewModel { ConsultasViewModel(app.tallerRepository) },
                     onVolver = { nav.popBackStack() },
                 )
             }
