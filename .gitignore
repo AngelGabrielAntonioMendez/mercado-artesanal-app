@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Guía y archivos que no son del proyecto
+GUIA-PASO-A-PASO.md
+hs_err_pid*.log
+replay_pid*.log
+.kotlin/
