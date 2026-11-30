@@ -16,6 +16,8 @@ class CatalogoRepository(private val api: ApiService) {
 
     suspend fun comunidades() = llamarApi { api.comunidades() }
 
+    suspend fun talleres() = llamarApi { api.talleres() }
+
     suspend fun taller(id: Long) = llamarApi { api.taller(id) }
 
     /** Registra la consulta (para las estadísticas del taller) y regresa el link de WhatsApp. */

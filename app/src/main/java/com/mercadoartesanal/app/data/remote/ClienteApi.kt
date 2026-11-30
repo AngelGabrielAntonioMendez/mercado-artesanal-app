@@ -1,5 +1,6 @@
 package com.mercadoartesanal.app.data.remote
 
+import com.google.gson.GsonBuilder
 import com.mercadoartesanal.app.BuildConfig
 import com.mercadoartesanal.app.data.local.SesionManager
 import okhttp3.Interceptor
@@ -14,6 +15,8 @@ import java.util.concurrent.TimeUnit
  *  1) Un interceptor que agrega "Authorization: Bearer <token>" si hay sesión.
  *  2) Si la API responde 401 (token vencido) se cierra la sesión.
  *  3) Log de las peticiones en Logcat (solo en debug).
+ *  4) Los campos null SÍ se mandan en el JSON (serializeNulls) para poder borrar
+ *     un dato al editar, por ejemplo quitar el material de un producto.
  */
 object ClienteApi {
 
@@ -44,7 +47,7 @@ object ClienteApi {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.API_URL)
             .client(okHttp)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(GsonBuilder().serializeNulls().create()))
             .build()
             .create(ApiService::class.java)
     }

@@ -58,3 +58,10 @@ suspend fun <T> llamarApi(llamada: suspend () -> Response<T>): Resultado<T> = tr
 } catch (e: Exception) {
     Resultado.Error("Ocurrió un error inesperado: ${e.message}")
 }
+
+/** Para rutas que responden 204 sin contenido (eliminar): solo importa si salió bien. */
+suspend fun llamarApiSinCuerpo(llamada: suspend () -> Response<Unit>): Resultado<Unit> =
+    llamarApi {
+        val respuesta = llamada()
+        if (respuesta.isSuccessful) Response.success(Unit) else respuesta
+    }

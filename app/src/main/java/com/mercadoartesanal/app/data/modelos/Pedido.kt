@@ -105,7 +105,14 @@ data class EnvioPedido(
     @SerializedName("estado_envio") val estadoEnvio: String?,
 )
 
-/** GET /pedidos y GET /pedidos/{id} */
+/** Quién compró (lo ve el taller en sus ventas) */
+data class CompradorPedido(
+    val id: Long,
+    val nombre: String,
+    val email: String,
+)
+
+/** GET /pedidos, GET /pedidos/{id} y GET /mi-taller/pedidos */
 data class Pedido(
     val id: Long,
     val estado: String,
@@ -115,18 +122,26 @@ data class Pedido(
     val total: Double,
     val nota: String?,
     val productor: ProductorCorto,
+    val comprador: CompradorPedido?,
     val envio: EnvioPedido?,
     val productos: List<DetallePedido>?,
     @SerializedName("created_at") val creadoEn: String?,
 )
 
-/** POST /pedidos/{id}/pago → checkout_url se abre en el navegador (Mercado Pago) */
+/**
+ * POST /pedidos/{id}/pago → checkout_url se abre en el navegador (Mercado Pago).
+ * reutilizado = true: es la misma orden que ya estaba abierta, no un cobro nuevo.
+ */
 data class PagoRespuesta(
     @SerializedName("pago_id") val pagoId: Long,
     @SerializedName("pedido_id") val pedidoId: Long,
     val estado: String,
     @SerializedName("checkout_url") val checkoutUrl: String,
+    val reutilizado: Boolean?,
 )
+
+/** La API responde 409 con este mensaje si el pedido ya se pagó */
+const val MENSAJE_PEDIDO_YA_PAGADO = "El pedido ya fue pagado"
 
 /** Textos para mostrar los estados (los mismos que la web) */
 object Estados {
