@@ -6,6 +6,7 @@ import com.mercadoartesanal.app.data.modelos.Categoria
 import com.mercadoartesanal.app.data.modelos.Comunidad
 import com.mercadoartesanal.app.data.modelos.ConsultaPeticion
 import com.mercadoartesanal.app.data.modelos.ConsultaRespuesta
+import com.mercadoartesanal.app.data.modelos.CodigoPostal
 import com.mercadoartesanal.app.data.modelos.ConsultasTaller
 import com.mercadoartesanal.app.data.modelos.CotizacionRespuesta
 import com.mercadoartesanal.app.data.modelos.CotizarPeticion
@@ -17,9 +18,11 @@ import com.mercadoartesanal.app.data.modelos.OpcionEntrega
 import com.mercadoartesanal.app.data.modelos.OpcionEntregaCambios
 import com.mercadoartesanal.app.data.modelos.OpcionEntregaNueva
 import com.mercadoartesanal.app.data.modelos.PagoRespuesta
+import com.mercadoartesanal.app.data.modelos.PasswordPeticion
 import com.mercadoartesanal.app.data.modelos.PaginaProductos
 import com.mercadoartesanal.app.data.modelos.Pedido
 import com.mercadoartesanal.app.data.modelos.PedidoPeticion
+import com.mercadoartesanal.app.data.modelos.PerfilPeticion
 import com.mercadoartesanal.app.data.modelos.ProductoDetalle
 import com.mercadoartesanal.app.data.modelos.ProductoPeticion
 import com.mercadoartesanal.app.data.modelos.RegistroPeticion
@@ -57,6 +60,12 @@ interface ApiService {
     @GET("auth/perfil")
     suspend fun perfil(): Response<Usuario>
 
+    @PUT("auth/perfil")
+    suspend fun actualizarPerfil(@Body datos: PerfilPeticion): Response<Usuario>
+
+    @PUT("auth/password")
+    suspend fun cambiarPassword(@Body datos: PasswordPeticion): Response<Unit>
+
     // ---------- Catálogo (público) ----------
     @GET("productos")
     suspend fun productos(@QueryMap filtros: Map<String, String>): Response<PaginaProductos>
@@ -87,6 +96,9 @@ interface ApiService {
     @POST("envios/cotizar")
     suspend fun cotizarEnvio(@Body datos: CotizarPeticion): Response<CotizacionRespuesta>
 
+    @GET("envios/codigo-postal/{cp}")
+    suspend fun codigoPostal(@Path("cp") cp: String): Response<CodigoPostal>
+
     // ---------- Pedidos (requieren sesión) ----------
     @POST("pedidos")
     suspend fun crearPedido(@Body datos: PedidoPeticion): Response<Pedido>
@@ -109,6 +121,14 @@ interface ApiService {
 
     @PUT("mi-taller")
     suspend fun actualizarTaller(@Body datos: TallerPeticion): Response<MiTaller>
+
+    /** La foto del taller va en el campo "foto" (jpg, png o webp; máximo 5 MB) */
+    @Multipart
+    @POST("mi-taller/foto")
+    suspend fun subirFotoTaller(@Part foto: MultipartBody.Part): Response<MiTaller>
+
+    @DELETE("mi-taller/foto")
+    suspend fun eliminarFotoTaller(): Response<Unit>
 
     // ---------- Panel del artesano: productos ----------
     @GET("mi-taller/productos")

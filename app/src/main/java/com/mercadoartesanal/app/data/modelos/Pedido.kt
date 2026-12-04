@@ -52,6 +52,15 @@ data class CotizacionRespuesta(
     val opciones: List<OpcionPaqueteria>,
 )
 
+/** GET /envios/codigo-postal/{cp}: datos para autocompletar la dirección */
+data class CodigoPostal(
+    val cp: String,
+    val estado: String,
+    val ciudad: String?,
+    val municipio: String?,
+    val colonias: List<String>?,
+)
+
 // ---------------- Pedidos ----------------
 
 /**

@@ -14,6 +14,9 @@ class PedidoRepository(private val api: ApiService) {
     suspend fun cotizarEnvio(productorId: Long, cp: String, productos: List<ItemPedido>) =
         llamarApi { api.cotizarEnvio(CotizarPeticion(productorId, cp, productos)) }
 
+    /** Estado, ciudad y colonias de un código postal de México */
+    suspend fun codigoPostal(cp: String) = llamarApi { api.codigoPostal(cp) }
+
     suspend fun crearPedido(peticion: PedidoPeticion) = llamarApi { api.crearPedido(peticion) }
 
     /** Crea el pago en Mercado Pago y regresa checkout_url para abrirlo en el navegador. */

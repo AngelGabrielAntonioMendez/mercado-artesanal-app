@@ -12,9 +12,10 @@ import com.mercadoartesanal.app.data.modelos.TallerPeticion
 import com.mercadoartesanal.app.data.remote.Resultado
 import com.mercadoartesanal.app.data.repository.CatalogoRepository
 import com.mercadoartesanal.app.data.repository.TallerRepository
+import com.mercadoartesanal.app.util.ImagenElegida
 import kotlinx.coroutines.launch
 
-/** "Mi taller" (MiTallerView.vue): registrar el taller o editar sus datos. */
+/** "Mi taller" (MiTallerView.vue): registrar el taller, editar sus datos y su foto. */
 class MiTallerViewModel(
     private val repo: TallerRepository,
     private val catalogo: CatalogoRepository,
@@ -38,7 +39,6 @@ class MiTallerViewModel(
     var direccion by mutableStateOf("")
     var cp by mutableStateOf("")
     var biografia by mutableStateOf("")
-    var fotoUrl by mutableStateOf("")
 
     var guardando by mutableStateOf(false)
         private set
@@ -46,6 +46,16 @@ class MiTallerViewModel(
         private set
     var aviso by mutableStateOf<String?>(null)
         private set
+
+    // ---- Foto del taller ----
+    var procesandoFoto by mutableStateOf(false)
+        private set
+    var errorFoto by mutableStateOf<String?>(null)
+        private set
+    var pidiendoQuitarFoto by mutableStateOf(false)
+
+    /** Ventas y Consultas solo se muestran con el taller aprobado (igual que la web) */
+    val estaAprobado: Boolean get() = taller?.estadoVerificacion == EstadoVerificacion.APROBADO
 
     init {
         cargar()
@@ -78,7 +88,6 @@ class MiTallerViewModel(
         direccion = t.direccionTaller
         cp = t.cpTaller
         biografia = t.biografia.orEmpty()
-        fotoUrl = t.fotoUrl.orEmpty()
     }
 
     fun guardar() {
@@ -91,7 +100,6 @@ class MiTallerViewModel(
             if (!WHATSAPP_VALIDO.matches(whatsapp.trim())) add("El WhatsApp debe tener solo dígitos con lada (10 a 15), por ejemplo 529511234567.")
             if (direccion.isBlank()) add("Escribe la dirección del taller.")
             if (!CP_VALIDO.matches(cp.trim())) add("El código postal debe tener 5 dígitos.")
-            if (fotoUrl.isNotBlank() && !fotoUrl.trim().startsWith("http")) add("La foto debe ser un enlace que empiece con http.")
         }
         if (errores.isNotEmpty() || comunidad == null) {
             errorGuardar = errores.joinToString("\n")
@@ -101,9 +109,7 @@ class MiTallerViewModel(
         val datos = TallerPeticion(
             comunidadId = comunidad,
             nombreTaller = nombreTaller.trim(),
-            // La API rechaza "" en foto_url: los opcionales vacíos van como null
             biografia = biografia.trim().ifBlank { null },
-            fotoUrl = fotoUrl.trim().ifBlank { null },
             whatsapp = whatsapp.trim(),
             direccionTaller = direccion.trim(),
             cpTaller = cp.trim(),
@@ -134,7 +140,55 @@ class MiTallerViewModel(
         }
     }
 
+    // ---------------- Foto del taller ----------------
+
+    /** Sube la foto elegida de la galería. No regresa el taller a revisión. */
+    fun subirFoto(imagen: ImagenElegida?) {
+        if (taller == null || procesandoFoto) return
+        errorFoto = null
+        aviso = null
+        when {
+            imagen == null -> errorFoto = "No se pudo leer la foto."
+            imagen.tipo !in FORMATOS -> errorFoto = "Formato no válido. Usa una imagen JPG, PNG o WebP."
+            imagen.bytes.size > MAXIMO_BYTES -> errorFoto = "La imagen supera el límite de 5 MB."
+            else -> {
+                procesandoFoto = true
+                viewModelScope.launch {
+                    when (val r = repo.subirFotoTaller(imagen.bytes, imagen.tipo)) {
+                        is Resultado.Exito -> {
+                            taller = r.datos
+                            aviso = "Foto del taller actualizada."
+                        }
+                        is Resultado.Error -> errorFoto = r.textoCompleto
+                    }
+                    procesandoFoto = false
+                }
+            }
+        }
+    }
+
+    fun quitarFoto() {
+        val actual = taller ?: return
+        if (procesandoFoto) return
+        procesandoFoto = true
+        errorFoto = null
+        aviso = null
+        viewModelScope.launch {
+            when (val r = repo.eliminarFotoTaller()) {
+                is Resultado.Exito -> {
+                    taller = actual.copy(fotoUrl = null)
+                    aviso = "Foto del taller eliminada."
+                }
+                is Resultado.Error -> errorFoto = r.textoCompleto
+            }
+            pidiendoQuitarFoto = false
+            procesandoFoto = false
+        }
+    }
+
     private companion object {
+        val FORMATOS = setOf("image/jpeg", "image/png", "image/webp")
+        const val MAXIMO_BYTES = 5 * 1024 * 1024
         val WHATSAPP_VALIDO = Regex("^[0-9]{10,15}$")
         val CP_VALIDO = Regex("^[0-9]{5}$")
     }

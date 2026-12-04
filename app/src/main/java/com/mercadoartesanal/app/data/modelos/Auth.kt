@@ -29,8 +29,33 @@ data class Usuario(
     val nombre: String,
     val email: String,
     val telefono: String?,
-    val rol: String,              // "usuario" o "admin"
+    val rol: String,              // "usuario", "evaluador" o "admin"
     val productor: TallerResumen?,
+)
+
+/** Roles de la API. El evaluador revisa talleres (desde la web) y no puede tener taller. */
+object Roles {
+    const val USUARIO = "usuario"
+    const val EVALUADOR = "evaluador"
+    const val ADMIN = "admin"
+
+    fun etiqueta(rol: String): String? = when (rol) {
+        ADMIN -> "Administrador"
+        EVALUADOR -> "Evaluador"
+        else -> null
+    }
+}
+
+/** PUT /auth/perfil: solo nombre y teléfono (telefono null lo borra) */
+data class PerfilPeticion(
+    val nombre: String,
+    val telefono: String?,
+)
+
+/** PUT /auth/password (responde 204 sin contenido) */
+data class PasswordPeticion(
+    val actual: String,
+    val nueva: String,
 )
 
 /** Respuesta de login y registro */

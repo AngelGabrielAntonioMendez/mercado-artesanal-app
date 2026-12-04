@@ -17,6 +17,10 @@ object EstadoVerificacion {
         else -> estado.orEmpty()
     }
 
+    /** Mientras no esté aprobado, solo se pueden preparar productos y entregas (igual que la web). */
+    const val AVISO_EN_REVISION =
+        "Tu taller está en revisión. Tus productos no aparecerán en el catálogo hasta que sea aprobado."
+
     fun mensaje(estado: String?): String = when (estado) {
         PENDIENTE -> "Tu taller está pendiente de aprobación. Puedes preparar tus productos y entregas, " +
                 "pero aún no salen en el catálogo público."
@@ -43,12 +47,15 @@ data class MiTaller(
     @SerializedName("volvio_a_revision") val volvioARevision: Boolean?,
 )
 
-/** Cuerpo de POST /mi-taller y PUT /mi-taller */
+/**
+ * Cuerpo de POST /mi-taller y PUT /mi-taller.
+ * No lleva foto_url: la foto se sube aparte (POST /mi-taller/foto). Si se mandara
+ * foto_url en el PUT, la API borraría la foto guardada.
+ */
 data class TallerPeticion(
     @SerializedName("comunidad_id") val comunidadId: Long,
     @SerializedName("nombre_taller") val nombreTaller: String,
     val biografia: String?,
-    @SerializedName("foto_url") val fotoUrl: String?,
     val whatsapp: String,
     @SerializedName("direccion_taller") val direccionTaller: String,
     @SerializedName("cp_taller") val cpTaller: String,

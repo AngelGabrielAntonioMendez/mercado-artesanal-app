@@ -23,6 +23,13 @@ class TallerRepository(private val api: ApiService) {
 
     suspend fun actualizarTaller(datos: TallerPeticion) = llamarApi { api.actualizarTaller(datos) }
 
+    /** Sube la foto del taller (no lo regresa a revisión) */
+    suspend fun subirFotoTaller(bytes: ByteArray, tipo: String) = llamarApi {
+        api.subirFotoTaller(parteImagen("foto", bytes, tipo))
+    }
+
+    suspend fun eliminarFotoTaller() = llamarApiSinCuerpo { api.eliminarFotoTaller() }
+
     // ---------- Productos ----------
     suspend fun productos() = llamarApi { api.misProductos() }
 
@@ -41,13 +48,7 @@ class TallerRepository(private val api: ApiService) {
 
     // ---------- Fotos ----------
     suspend fun subirImagen(productoId: Long, bytes: ByteArray, tipo: String) = llamarApi {
-        val extension = tipo.substringAfter("/").replace("jpeg", "jpg")
-        val parte = MultipartBody.Part.createFormData(
-            name = "imagen",
-            filename = "foto.$extension",
-            body = bytes.toRequestBody(tipo.toMediaType()),
-        )
-        api.subirImagen(productoId, parte)
+        api.subirImagen(productoId, parteImagen("imagen", bytes, tipo))
     }
 
     suspend fun eliminarImagen(productoId: Long, imagenId: Long) =
@@ -83,5 +84,15 @@ class TallerRepository(private val api: ApiService) {
     // ---------- Consultas ----------
     suspend fun consultas(productoId: Long?) = llamarApi {
         api.consultas(if (productoId == null) emptyMap() else mapOf("producto_id" to productoId.toString()))
+    }
+
+    /** Arma la foto como multipart/form-data en el campo que pide la API ("imagen" o "foto") */
+    private fun parteImagen(campo: String, bytes: ByteArray, tipo: String): MultipartBody.Part {
+        val extension = tipo.substringAfter("/").replace("jpeg", "jpg")
+        return MultipartBody.Part.createFormData(
+            name = campo,
+            filename = "foto.$extension",
+            body = bytes.toRequestBody(tipo.toMediaType()),
+        )
     }
 }

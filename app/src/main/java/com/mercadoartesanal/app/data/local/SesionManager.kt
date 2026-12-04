@@ -70,6 +70,15 @@ class SesionManager(context: Context, private val scope: CoroutineScope) {
         }
     }
 
+    /** Actualiza nombre, correo y rol sin tocar el token (después de editar el perfil) */
+    suspend fun actualizarDatos(usuario: Usuario) {
+        dataStore.edit {
+            it[Claves.NOMBRE] = usuario.nombre
+            it[Claves.EMAIL] = usuario.email
+            it[Claves.ROL] = usuario.rol
+        }
+    }
+
     suspend fun cerrar() {
         dataStore.edit { it.clear() }
     }
