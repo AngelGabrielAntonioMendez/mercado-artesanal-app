@@ -32,6 +32,7 @@ import com.mercadoartesanal.app.ui.componentes.CampoTexto
 import com.mercadoartesanal.app.ui.componentes.EstadoCarga
 import com.mercadoartesanal.app.ui.componentes.EstadoVacio
 import com.mercadoartesanal.app.ui.componentes.FilaDato
+import com.mercadoartesanal.app.ui.componentes.GrupoPildoras
 import com.mercadoartesanal.app.ui.componentes.MensajeError
 import com.mercadoartesanal.app.ui.componentes.Tarjeta
 import com.mercadoartesanal.app.ui.theme.Linea
@@ -102,14 +103,30 @@ fun CheckoutScreen(
                         Text("Dirección de envío", style = MaterialTheme.typography.titleLarge)
                         CampoTexto(vm.destinatario, { vm.destinatario = it }, "Destinatario")
                         CampoTexto(vm.telefono, { vm.telefono = it.filter(Char::isDigit) }, "Teléfono", teclado = KeyboardType.Phone)
+                        CampoTexto(
+                            vm.cp, vm::cambiarCp, "Código postal",
+                            teclado = KeyboardType.Number,
+                            ayuda = when {
+                                vm.consultandoCp -> "Buscando código postal…"
+                                vm.avisoCp != null -> null
+                                else -> "Con el código postal se llenan el estado, la ciudad y la colonia"
+                            },
+                            error = vm.avisoCp,
+                        )
                         CampoTexto(vm.calle, { vm.calle = it }, "Calle y número")
-                        CampoTexto(vm.colonia, { vm.colonia = it }, "Colonia")
+                        if (vm.colonias.isNotEmpty()) {
+                            GrupoPildoras<String?>(
+                                titulo = "Colonia",
+                                opciones = vm.colonias.map { it to it } + (null to "Otra"),
+                                seleccion = if (vm.otraColonia) null else vm.colonia.ifBlank { "" },
+                                alElegir = vm::elegirColonia,
+                            )
+                        }
+                        if (vm.colonias.isEmpty() || vm.otraColonia) {
+                            CampoTexto(vm.colonia, { vm.colonia = it }, if (vm.otraColonia) "Escribe tu colonia" else "Colonia")
+                        }
                         CampoTexto(vm.ciudad, { vm.ciudad = it }, "Ciudad")
                         CampoTexto(vm.entidad, { vm.entidad = it }, "Estado")
-                        CampoTexto(
-                            vm.cp, { vm.cp = it.filter(Char::isDigit).take(5) }, "Código postal",
-                            teclado = KeyboardType.Number,
-                        )
 
                         // ---- Paquetería ----
                         if (vm.esPaqueteria) {

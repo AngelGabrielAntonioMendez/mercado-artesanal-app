@@ -15,6 +15,7 @@ import com.mercadoartesanal.app.data.modelos.PedidoPeticion
 import com.mercadoartesanal.app.data.modelos.TipoEntrega
 import com.mercadoartesanal.app.data.remote.Resultado
 import com.mercadoartesanal.app.data.repository.PedidoRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -48,7 +49,21 @@ class CheckoutViewModel(
     var ciudad by mutableStateOf("")
     var entidad by mutableStateOf("")
     var cp by mutableStateOf("")
+        private set
     var nota by mutableStateOf("")
+
+    // ---- Autocompletar con el código postal ----
+    var consultandoCp by mutableStateOf(false)
+        private set
+    var avisoCp by mutableStateOf<String?>(null)
+        private set
+    /** Colonias del código postal; vacía = se escribe a mano */
+    var colonias by mutableStateOf<List<String>>(emptyList())
+        private set
+    /** true si eligió "Otra" y escribe su colonia a mano */
+    var otraColonia by mutableStateOf(false)
+        private set
+    private var trabajoCp: Job? = null
 
     // ---- Paquetería ----
     var cotizando by mutableStateOf(false)
@@ -108,6 +123,55 @@ class CheckoutViewModel(
             }
             cargando = false
         }
+    }
+
+    /**
+     * Al completar 5 dígitos consulta GET /envios/codigo-postal/{cp} y llena estado, ciudad y colonias
+     * (igual que CheckoutView.vue). Si falla, el comprador escribe los datos a mano.
+     */
+    fun cambiarCp(texto: String) {
+        val nuevo = texto.filter(Char::isDigit).take(5)
+        if (nuevo == cp) return
+        cp = nuevo
+        cotizaciones = emptyList()
+        paqueteria = null
+        trabajoCp?.cancel()
+        avisoCp = null
+        if (colonias.isNotEmpty()) {
+            colonias = emptyList()
+            if (!otraColonia) colonia = ""
+        }
+        otraColonia = false
+        if (nuevo.length < 5) {
+            consultandoCp = false
+            return
+        }
+        consultandoCp = true
+        trabajoCp = viewModelScope.launch {
+            when (val r = repo.codigoPostal(nuevo)) {
+                is Resultado.Exito -> {
+                    val datos = r.datos
+                    entidad = datos.estado
+                    ciudad = datos.ciudad?.ifBlank { null } ?: datos.municipio.orEmpty()
+                    colonias = datos.colonias.orEmpty()
+                    when {
+                        colonia.isNotBlank() && colonia in colonias -> Unit
+                        colonias.size == 1 -> colonia = colonias.first()
+                        colonia.isNotBlank() -> otraColonia = true
+                    }
+                }
+                is Resultado.Error -> avisoCp =
+                    if (r.codigo == 404) "Código postal no encontrado."
+                    else "No se pudo consultar el código postal. Escribe los datos a mano."
+            }
+            consultandoCp = false
+        }
+    }
+
+    fun elegirColonia(nombre: String?) {
+        // null = "Otra": se escribe a mano
+        otraColonia = nombre == null
+        colonia = nombre.orEmpty()
     }
 
     fun elegir(opcion: OpcionEntrega) {
